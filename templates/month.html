@@ -78,7 +78,12 @@
   <a href="/week" class="nav-btn">📋 組織週間</a>
   <a href="/month" class="nav-btn active">📅 個人月間</a>
   <span style="flex:1;"></span>
-  <label style="font-size:13px;font-weight:bold;color:#555;">表示する社員：</label>
+  <button class="nav-btn" onclick="calPrev()">◀ 前月</button>
+  <span class="nav-week" id="month-nav-title" style="font-weight:bold;color:#0275d8;font-size:14px;padding:0 8px;"></span>
+  <button class="nav-btn" onclick="calNext()">次月 ▶</button>
+  <button class="nav-btn" onclick="calToday()">今月</button>
+  <span style="width:16px;"></span>
+  <label style="font-size:13px;font-weight:bold;color:#555;">社員：</label>
   <select class="user-select" onchange="location.href='/month?user='+this.value">
     {% for user in users %}
     <option value="{{ user }}" {% if user == select_user %}selected{% endif %}>{{ user }}</option>
@@ -189,11 +194,11 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
   locale: 'ja',
   initialView: 'dayGridMonth',
   firstDay: 0,
-  headerToolbar: { left: 'prev,next today', center: 'title', right: '' },
+  headerToolbar: false,
   height: 'auto',
   events: events,
 
-  // ダブルクリック検知
+  // ダブルクリック検知（PCはダブルクリック、スマホは長押し）
   dateClick: function(info) {
     const now = Date.now();
     if (info.dateStr === lastClickDate && now - lastClickTime < 800) {
@@ -211,11 +216,30 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
   // スマホ長押し
   longPressDelay: 600,
   select: function(info) {
+    // ダブルクリックと競合しないようにlastClickDateをリセット
+    lastClickDate = null;
+    lastClickTime = 0;
     openAddModal(info.startStr.substring(0,10));
   },
   selectable: true,
+
+  // カレンダータイトルが変わったらナビバーを更新
+  datesSet: function(info) {
+    updateNavTitle();
+  },
 });
 calendar.render();
+updateNavTitle();
+
+function updateNavTitle() {
+  const date = calendar.getDate();
+  const y = date.getFullYear();
+  const m = date.getMonth() + 1;
+  document.getElementById('month-nav-title').textContent = y + '年' + m + '月';
+}
+function calPrev()  { calendar.prev();  updateNavTitle(); }
+function calNext()  { calendar.next();  updateNavTitle(); }
+function calToday() { calendar.today(); updateNavTitle(); }
 
 // ==================== ポップアップ共通 ====================
 function closeModal(id) { document.getElementById(id).classList.remove('show'); }
