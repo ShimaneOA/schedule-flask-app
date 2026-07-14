@@ -213,15 +213,10 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
     openEditModal(info.event.id);
   },
 
-  // スマホ長押し
+  // selectable無効化でシングルクリック誤作動を防止
+  // スマホは長押し後のdateClickで検知
   longPressDelay: 600,
-  select: function(info) {
-    // ダブルクリックと競合しないようにlastClickDateをリセット
-    lastClickDate = null;
-    lastClickTime = 0;
-    openAddModal(info.startStr.substring(0,10));
-  },
-  selectable: true,
+  selectable: false,
 
   // カレンダータイトルが変わったらナビバーを更新
   datesSet: function(info) {
