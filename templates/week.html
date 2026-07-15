@@ -35,6 +35,9 @@
   th.sun { color: #d9534f; }
   th.sat { color: #0275d8; }
   th.today-hdr { background: #fff3cd; }
+  th.holiday-hdr { background: #fff0f0; color: #d9534f; }
+  td.holiday-cell { background: #fff0f0; }
+  .holiday-name { font-size: 9px; color: #d9534f; display: block; margin-top: 1px; }
   td { border: 1px solid #dde1e7; vertical-align: top; padding: 0;
        min-width: 100px; min-height: 80px; }
   td.name-col { background: #fafafa; font-weight: bold; text-align: center;
@@ -128,9 +131,13 @@
           <th class="
             {% if wd == 0 %}sun{% elif wd == 6 %}sat{% endif %}
             {% if is_today %}today-hdr{% endif %}
+            {% if day.strftime('%Y-%m-%d') in holidays %}holiday-hdr{% endif %}
           ">
             {{ day.strftime('%m/%d') }}<br>({{ weekday_names[wd] }})
             {% if is_today %}<br><span style="font-size:10px;color:#e67e22;">今日</span>{% endif %}
+            {% if day.strftime('%Y-%m-%d') in holidays %}
+            <br><span class="holiday-name">{{ holidays[day.strftime('%Y-%m-%d')] }}</span>
+            {% endif %}
           </th>
         {% endfor %}
       </tr>
@@ -144,7 +151,7 @@
           {% set day_str = day.strftime('%Y-%m-%d') %}
           {% set wd = day.strftime('%w')|int %}
           {% set is_today = (day == today) %}
-          <td class="day-cell {% if is_today %}today-cell{% endif %}"
+          <td class="day-cell {% if is_today %}today-cell{% endif %} {% if day.strftime('%Y-%m-%d') in holidays %}holiday-cell{% endif %}"
               ondblclick="openAddModal('{{ day_str }}', '{{ user }}')"
               ontouchstart="handleTouchStart(event, '{{ day_str }}', '{{ user }}')"
               ontouchend="handleTouchEnd(event)">
@@ -266,6 +273,29 @@
 </div>
 
 <script>
+// 祝日リスト（JS側：ダブルクリック判定用）
+const HOLIDAYS = {
+  "2025-01-01":"元日","2025-01-13":"成人の日","2025-02-11":"建国記念の日",
+  "2025-02-23":"天皇誕生日","2025-02-24":"天皇誕生日 振替","2025-03-20":"春分の日",
+  "2025-04-29":"昭和の日","2025-05-03":"憲法記念日","2025-05-04":"みどりの日",
+  "2025-05-05":"こどもの日","2025-05-06":"こどもの日 振替","2025-07-21":"海の日",
+  "2025-08-11":"山の日","2025-09-15":"敬老の日","2025-09-23":"秋分の日",
+  "2025-10-13":"スポーツの日","2025-11-03":"文化の日","2025-11-23":"勤労感謝の日",
+  "2025-11-24":"勤労感謝の日 振替",
+  "2026-01-01":"元日","2026-01-12":"成人の日","2026-02-11":"建国記念の日",
+  "2026-02-23":"天皇誕生日","2026-03-20":"春分の日","2026-04-29":"昭和の日",
+  "2026-05-03":"憲法記念日","2026-05-04":"みどりの日","2026-05-05":"こどもの日",
+  "2026-05-06":"こどもの日 振替","2026-07-20":"海の日","2026-08-11":"山の日",
+  "2026-09-21":"敬老の日","2026-09-22":"国民の休日","2026-09-23":"秋分の日",
+  "2026-10-12":"スポーツの日","2026-11-03":"文化の日","2026-11-23":"勤労感謝の日",
+  "2027-01-01":"元日","2027-01-11":"成人の日","2027-02-11":"建国記念の日",
+  "2027-02-23":"天皇誕生日","2027-03-21":"春分の日","2027-03-22":"春分の日 振替",
+  "2027-04-29":"昭和の日","2027-05-03":"憲法記念日","2027-05-04":"みどりの日",
+  "2027-05-05":"こどもの日","2027-07-19":"海の日","2027-08-11":"山の日",
+  "2027-09-20":"敬老の日","2027-09-23":"秋分の日","2027-10-11":"スポーツの日",
+  "2027-11-03":"文化の日","2027-11-23":"勤労感謝の日",
+};
+
 // ==================== ポップアップ共通 ====================
 function closeModal(id) {
   document.getElementById(id).classList.remove('show');
