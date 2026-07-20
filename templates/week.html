@@ -127,7 +127,7 @@
         {% set weekday_names = ['日','月','火','水','木','金','土'] %}
         {% for day in week_days %}
           {% set wd = day.strftime('%w')|int %}
-          {% set is_today = (day == today) %}
+          {% set is_today = (day.strftime('%Y-%m-%d') == today.strftime('%Y-%m-%d')) %}
           <th class="
             {% if wd == 0 %}sun{% elif wd == 6 %}sat{% endif %}
             {% if is_today %}today-hdr{% endif %}
@@ -150,7 +150,7 @@
         {% for day in week_days %}
           {% set day_str = day.strftime('%Y-%m-%d') %}
           {% set wd = day.strftime('%w')|int %}
-          {% set is_today = (day == today) %}
+          {% set is_today = (day.strftime('%Y-%m-%d') == today.strftime('%Y-%m-%d')) %}
           <td class="day-cell {% if is_today %}today-cell{% endif %} {% if day.strftime('%Y-%m-%d') in holidays %}holiday-cell{% endif %}"
               ondblclick="openAddModal('{{ day_str }}', '{{ user }}')"
               ontouchstart="handleTouchStart(event, '{{ day_str }}', '{{ user }}')"

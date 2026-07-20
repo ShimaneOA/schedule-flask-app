@@ -271,9 +271,14 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
     if (HOLIDAYS[dateStr]) {
       info.el.style.backgroundColor = "#fff0f0";
       const numEl = info.el.querySelector(".fc-daygrid-day-number");
-      if (numEl) {
-        numEl.style.color = "#d9534f";
-        numEl.title = HOLIDAYS[dateStr];
+      if (numEl) numEl.style.color = "#d9534f";
+      // 祝日名を常時表示
+      const topEl = info.el.querySelector(".fc-daygrid-day-top");
+      if (topEl) {
+        const label = document.createElement("div");
+        label.textContent = HOLIDAYS[dateStr];
+        label.style.cssText = "font-size:9px;color:#d9534f;padding:0 3px 2px 3px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+        topEl.appendChild(label);
       }
     }
   },
