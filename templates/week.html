@@ -52,6 +52,8 @@
                  margin-bottom: 3px; border-radius: 2px; font-size: 11px;
                  cursor: pointer; line-height: 1.4; }
   .event-block:hover { opacity: 0.85; filter: brightness(0.95); }
+  .event-location { font-size: 10px; color: #555; margin-top: 1px; }
+  .event-memo { font-size: 10px; color: #666; margin-top: 1px; font-style: italic; }
   .event-time { color: #555; font-size: 10px; }
   .event-title { font-weight: bold; }
 
@@ -163,6 +165,8 @@
                        onclick="openEditModal({{ s.id }}); event.stopPropagation();">
                     <div class="event-time">{{ s.start_time }}〜{{ s.end_time }}</div>
                     <div class="event-title">{{ s.title }}</div>
+                    {% if s.location %}<div class="event-location">📍{{ s.location }}</div>{% endif %}
+                    {% if s.memo %}<div class="event-memo">📝{{ s.memo }}</div>{% endif %}
                   </div>
                 {% endif %}
               {% endfor %}
@@ -191,6 +195,14 @@
       <label>予定タイトル</label>
       <input type="text" id="add-title" placeholder="タイトルを入力">
       <div class="error-msg" id="add-title-error">タイトルを入力してください</div>
+    </div>
+    <div class="form-row">
+      <label>場所 📍</label>
+      <input type="text" id="add-location" placeholder="場所を入力（任意）">
+    </div>
+    <div class="form-row">
+      <label>内容 📝</label>
+      <input type="text" id="add-memo" placeholder="内容を入力（任意）">
     </div>
     <div class="form-row">
       <label>日付</label>
@@ -239,6 +251,14 @@
     <div class="form-row">
       <label>予定タイトル</label>
       <input type="text" id="edit-title">
+    </div>
+    <div class="form-row">
+      <label>場所 📍</label>
+      <input type="text" id="edit-location" placeholder="場所を入力（任意）">
+    </div>
+    <div class="form-row">
+      <label>内容 📝</label>
+      <input type="text" id="edit-memo" placeholder="内容を入力（任意）">
     </div>
     <div class="form-row">
       <label>日付</label>
@@ -325,6 +345,8 @@ async function submitAdd() {
     body: JSON.stringify({
       user_name:  document.getElementById('add-user').value,
       title:      title,
+      location:   document.getElementById('add-location').value.trim(),
+      memo:       document.getElementById('add-memo').value.trim(),
       date:       document.getElementById('add-date').value,
       start_time: document.getElementById('add-start').value,
       end_time:   document.getElementById('add-end').value,
@@ -340,13 +362,15 @@ const currentUser = "{{ username }}";
 async function openEditModal(id) {
   const res = await fetch(`/api/schedule/${id}`);
   const s   = await res.json();
-  document.getElementById('edit-id').value    = s.id;
-  document.getElementById('edit-creator').value = s.created_by;
-  document.getElementById('edit-user').value  = s.user_name;
-  document.getElementById('edit-title').value = s.title;
-  document.getElementById('edit-date').value  = s.date;
-  document.getElementById('edit-start').value = s.start_time;
-  document.getElementById('edit-end').value   = s.end_time;
+  document.getElementById('edit-id').value       = s.id;
+  document.getElementById('edit-creator').value   = s.created_by;
+  document.getElementById('edit-user').value      = s.user_name;
+  document.getElementById('edit-title').value     = s.title;
+  document.getElementById('edit-location').value  = s.location || "";
+  document.getElementById('edit-memo').value      = s.memo || "";
+  document.getElementById('edit-date').value      = s.date;
+  document.getElementById('edit-start').value     = s.start_time;
+  document.getElementById('edit-end').value       = s.end_time;
   // 色を選択肢に反映
   const colorSel = document.getElementById('edit-color');
   for (let opt of colorSel.options) { if (opt.value === s.color) { opt.selected = true; break; } }
@@ -369,6 +393,8 @@ async function submitEdit() {
       id:         parseInt(document.getElementById('edit-id').value),
       user_name:  document.getElementById('edit-user').value,
       title:      document.getElementById('edit-title').value,
+      location:   document.getElementById('edit-location').value.trim(),
+      memo:       document.getElementById('edit-memo').value.trim(),
       date:       document.getElementById('edit-date').value,
       start_time: document.getElementById('edit-start').value,
       end_time:   document.getElementById('edit-end').value,
