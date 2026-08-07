@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>個人月間スケジュール</title>
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.11/locales/ja.global.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #f0f4f8; font-size: 13px; }
+  .header { background: #0275d8; color: white; padding: 10px 16px;
+            display: flex; align-items: center; justify-content: space-between; }
+  .header-title { font-size: 17px; font-weight: bold; }
+  .header-right { display: flex; align-items: center; gap: 12px; font-size: 13px; }
+  .btn-logout { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4);
+                padding: 5px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; text-decoration: none; }
+  .btn-logout:hover { background: rgba(255,255,255,0.3); }
+  .nav-bar { background: white; border-bottom: 1px solid #ddd;
+             padding: 8px 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .nav-btn { padding: 5px 14px; border: 1px solid #ccc; border-radius: 4px;
+             background: white; cursor: pointer; font-size: 13px; text-decoration: none; color: #333; }
+  .nav-btn:hover { background: #f0f4f8; }
+  .nav-btn.active { background: #0275d8; color: white; border-color: #0275d8; }
+  .user-select { padding: 5px 10px; border: 1px solid #ccc; border-radius: 4px;
+                 font-size: 13px; background: white; }
+  .calendar-wrap { padding: 12px; }
+  #calendar { background: white; border-radius: 8px; padding: 12px;
+              box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+
+  /* ポップアップ */
+  .modal-overlay { display: none; position: fixed; inset: 0;
+                   background: rgba(0,0,0,0.45); z-index: 1000;
+                   align-items: center; justify-content: center; padding: 16px; }
+  .modal-overlay.show { display: flex; }
+  .modal { background: white; border-radius: 10px; padding: 24px;
+           width: 100%; max-width: 440px; box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+           max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-size: 16px; font-weight: bold; color: #0275d8; margin-bottom: 16px; }
+  .form-row { margin-bottom: 12px; }
+  .form-row label { display: block; font-size: 12px; font-weight: bold; color: #555; margin-bottom: 4px; }
+  .form-row input, .form-row select {
+    width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 5px;
+    font-size: 13px; background: #fafafa;
+  }
+  .form-row input:focus, .form-row select:focus { outline: none; border-color: #0275d8; background: white; }
+  .form-row-half { display: flex; gap: 10px; }
+  .form-row-half .form-row { flex: 1; }
+  .color-preview { height: 28px; border-radius: 4px; border: 1px solid #ccc; margin-top: 6px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+  .btn { padding: 9px 16px; border-radius: 5px; border: none; cursor: pointer;
+         font-size: 13px; font-weight: bold; flex: 1; transition: opacity 0.2s; }
+  .btn:hover { opacity: 0.85; }
+  .btn-primary   { background: #0275d8; color: white; }
+  .btn-danger    { background: #d9534f; color: white; }
+  .btn-secondary { background: #f0f0f0; color: #333; }
+  .error-msg { color: #d9534f; font-size: 12px; margin-top: 6px; display: none; }
+
+  /* FullCalendarカスタム */
+  /* 祝日の色 */
+  .fc-daygrid-day.holiday .fc-daygrid-day-number { color: #d9534f; font-weight: bold; }
+  .holiday-label { font-size: 9px; color: #d9534f; line-height: 1.2; padding: 0 2px; }
+  .fc-day-sun .fc-daygrid-day-number { color: #d9534f; font-weight: bold; }
+  .fc-day-sat .fc-daygrid-day-number { color: #0275d8; font-weight: bold; }
+  .fc-day-today { background: #fffbef !important; }
+  .fc-event { font-size: 11px; border-radius: 3px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-title">📅 グループウェア</div>
+  <div class="header-right">
+    <span>👤 {{ username }}</span>
+    <a href="/logout" class="btn-logout">🚪 ログアウト</a>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <a href="/week" class="nav-btn">📋 組織週間</a>
+  <a href="/month" class="nav-btn active">📅 個人月間</a>
+  <span style="flex:1;"></span>
+  <button class="nav-btn" onclick="calPrev()">◀ 前月</button>
+  <span class="nav-week" id="month-nav-title" style="font-weight:bold;color:#0275d8;font-size:14px;padding:0 8px;"></span>
+  <button class="nav-btn" onclick="calNext()">次月 ▶</button>
+  <button class="nav-btn" onclick="calToday()">今月</button>
+  <span style="width:16px;"></span>
+  <label style="font-size:13px;font-weight:bold;color:#555;">社員：</label>
+  <select class="user-select" onchange="location.href='/month?user='+this.value">
+    {% for user in users %}
+    <option value="{{ user }}" {% if user == select_user %}selected{% endif %}>{{ user }}</option>
+    {% endfor %}
+  </select>
+</div>
+
+<div class="calendar-wrap">
+  <p style="font-size:12px;color:#888;margin-bottom:8px;">
+    💡 日付の枠をダブルクリック（長押し）で予定登録、予定をクリックで編集・削除
+  </p>
+  <div id="calendar"></div>
+</div>
+
+<!-- 登録ポップアップ -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">📅 予定を登録する</div>
+    <div class="form-row">
+      <label>対象者</label>
+      <select id="add-user">
+        {% for user in users %}
+        <option value="{{ user }}" {% if user == select_user %}selected{% endif %}>{{ user }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>予定タイトル</label>
+      <input type="text" id="add-title" placeholder="タイトルを入力">
+      <div class="error-msg" id="add-title-error">タイトルを入力してください</div>
+    </div>
+    <div class="form-row">
+      <label>日付</label>
+      <input type="date" id="add-date">
+    </div>
+    <div class="form-row-half">
+      <div class="form-row"><label>開始時間</label><input type="time" id="add-start" value="09:00"></div>
+      <div class="form-row"><label>終了時間</label><input type="time" id="add-end" value="10:00"></div>
+    </div>
+    <div class="form-row">
+      <label>予定の色</label>
+      <select id="add-color" onchange="updateColorPreview('add-color','add-color-preview')">
+        {% for name, code in color_palette.items() %}
+        <option value="{{ code }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+      <div class="color-preview" id="add-color-preview" style="background:{{ color_palette.values()|list|first }};"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitAdd()">✅ 登録する</button>
+      <button class="btn btn-secondary" onclick="closeModal('addModal')">❌ キャンセル</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編集・削除ポップアップ -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ 予定を編集・削除する</div>
+    <input type="hidden" id="edit-id">
+    <div class="form-row">
+      <label>対象者</label>
+      <select id="edit-user">
+        {% for user in users %}
+        <option value="{{ user }}">{{ user }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row">
+      <label>予定タイトル</label>
+      <input type="text" id="edit-title">
+    </div>
+    <div class="form-row">
+      <label>日付</label>
+      <input type="date" id="edit-date">
+    </div>
+    <div class="form-row-half">
+      <div class="form-row"><label>開始時間</label><input type="time" id="edit-start"></div>
+      <div class="form-row"><label>終了時間</label><input type="time" id="edit-end"></div>
+    </div>
+    <div class="form-row">
+      <label>予定の色</label>
+      <select id="edit-color" onchange="updateColorPreview('edit-color','edit-color-preview')">
+        {% for name, code in color_palette.items() %}
+        <option value="{{ code }}">{{ name }}</option>
+        {% endfor %}
+      </select>
+      <div class="color-preview" id="edit-color-preview"></div>
+    </div>
+    <div id="edit-permission-msg" style="color:#d9534f;font-size:12px;display:none;margin-top:8px;"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary"   id="btn-save"   onclick="submitEdit()">⚙️ 変更を保存</button>
+      <button class="btn btn-danger"    id="btn-delete" onclick="submitDelete()">🗑️ 削除する</button>
+      <button class="btn btn-secondary" onclick="closeModal('editModal')">✖ 閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 日本の祝日リスト（2025〜2027年）
+const HOLIDAYS = {
+  // 2025年
+  "2025-01-01": "元日",
+  "2025-01-13": "成人の日",
+  "2025-02-11": "建国記念の日",
+  "2025-02-23": "天皇誕生日",
+  "2025-02-24": "天皇誕生日 振替休日",
+  "2025-03-20": "春分の日",
+  "2025-04-29": "昭和の日",
+  "2025-05-03": "憲法記念日",
+  "2025-05-04": "みどりの日",
+  "2025-05-05": "こどもの日",
+  "2025-05-06": "こどもの日 振替休日",
+  "2025-07-21": "海の日",
+  "2025-08-11": "山の日",
+  "2025-09-15": "敬老の日",
+  "2025-09-23": "秋分の日",
+  "2025-10-13": "スポーツの日",
+  "2025-11-03": "文化の日",
+  "2025-11-23": "勤労感謝の日",
+  "2025-11-24": "勤労感謝の日 振替休日",
+  // 2026年
+  "2026-01-01": "元日",
+  "2026-01-12": "成人の日",
+  "2026-02-11": "建国記念の日",
+  "2026-02-23": "天皇誕生日",
+  "2026-03-20": "春分の日",
+  "2026-04-29": "昭和の日",
+  "2026-05-03": "憲法記念日",
+  "2026-05-04": "みどりの日",
+  "2026-05-05": "こどもの日",
+  "2026-05-06": "こどもの日 振替休日",
+  "2026-07-20": "海の日",
+  "2026-08-11": "山の日",
+  "2026-09-21": "敬老の日",
+  "2026-09-22": "国民の休日",
+  "2026-09-23": "秋分の日",
+  "2026-10-12": "スポーツの日",
+  "2026-11-03": "文化の日",
+  "2026-11-23": "勤労感謝の日",
+  // 2027年
+  "2027-01-01": "元日",
+  "2027-01-11": "成人の日",
+  "2027-02-11": "建国記念の日",
+  "2027-02-23": "天皇誕生日",
+  "2027-03-21": "春分の日",
+  "2027-03-22": "春分の日 振替休日",
+  "2027-04-29": "昭和の日",
+  "2027-05-03": "憲法記念日",
+  "2027-05-04": "みどりの日",
+  "2027-05-05": "こどもの日",
+  "2027-07-19": "海の日",
+  "2027-08-11": "山の日",
+  "2027-09-20": "敬老の日",
+  "2027-09-23": "秋分の日",
+  "2027-10-11": "スポーツの日",
+  "2027-11-03": "文化の日",
+  "2027-11-23": "勤労感謝の日",
+};
+
+const currentUser = "{{ username }}";
+const events = {{ events | tojson }};
+
+// FullCalendar初期化
+let lastClickDate = null;
+let lastClickTime = 0;
+
+const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), {
+  locale: 'ja',
+  initialView: 'dayGridMonth',
+  firstDay: 0,
+  headerToolbar: false,
+  height: 'auto',
+  events: events,
+
+  // 祝日セルに色をつける
+  dayCellDidMount: function(info) {
+    const d = info.date;
+    const dateStr = d.getFullYear() + "-"
+      + String(d.getMonth()+1).padStart(2,"0") + "-"
+      + String(d.getDate()).padStart(2,"0");
+    if (HOLIDAYS[dateStr]) {
+      info.el.style.backgroundColor = "#fff0f0";
+      const numEl = info.el.querySelector(".fc-daygrid-day-number");
+      if (numEl) numEl.style.color = "#d9534f";
+      // 祝日名を常時表示
+      const topEl = info.el.querySelector(".fc-daygrid-day-top");
+      if (topEl) {
+        const label = document.createElement("div");
+        label.textContent = HOLIDAYS[dateStr];
+        label.style.cssText = "font-size:9px;color:#d9534f;padding:0 3px 2px 3px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+        topEl.appendChild(label);
+      }
+    }
+  },
+
+  // ダブルクリック検知（PCはダブルクリック、スマホは長押し）
+  dateClick: function(info) {
+    const now = Date.now();
+    if (info.dateStr === lastClickDate && now - lastClickTime < 800) {
+      lastClickDate = null;
+      openAddModal(info.dateStr);
+    } else {
+      lastClickDate = info.dateStr;
+      lastClickTime = now;
+    }
+  },
+  eventClick: function(info) {
+    openEditModal(info.event.id);
+  },
+
+  // selectable無効化でシングルクリック誤作動を防止
+  // スマホは長押し後のdateClickで検知
+  longPressDelay: 600,
+  selectable: false,
+
+  // カレンダータイトルが変わったらナビバーを更新
+  datesSet: function(info) {
+    updateNavTitle();
+  },
+});
+calendar.render();
+updateNavTitle();
+
+function updateNavTitle() {
+  const date = calendar.getDate();
+  const y = date.getFullYear();
+  const m = date.getMonth() + 1;
+  document.getElementById('month-nav-title').textContent = y + '年' + m + '月';
+}
+function calPrev()  { calendar.prev();  updateNavTitle(); }
+function calNext()  { calendar.next();  updateNavTitle(); }
+function calToday() { calendar.today(); updateNavTitle(); }
+
+// ==================== ポップアップ共通 ====================
+function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+function updateColorPreview(selectId, previewId) {
+  document.getElementById(previewId).style.background = document.getElementById(selectId).value;
+}
+
+// ==================== 登録 ====================
+function openAddModal(date) {
+  document.getElementById('add-date').value  = date;
+  document.getElementById('add-title').value = '';
+  document.getElementById('add-title-error').style.display = 'none';
+  updateColorPreview('add-color','add-color-preview');
+  document.getElementById('addModal').classList.add('show');
+}
+async function submitAdd() {
+  const title = document.getElementById('add-title').value.trim();
+  if (!title) { document.getElementById('add-title-error').style.display='block'; return; }
+  await fetch('/api/schedule/add', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      user_name:  document.getElementById('add-user').value,
+      title, date: document.getElementById('add-date').value,
+      start_time: document.getElementById('add-start').value,
+      end_time:   document.getElementById('add-end').value,
+      color:      document.getElementById('add-color').value,
+    })
+  });
+  closeModal('addModal');
+  location.reload();
+}
+
+// ==================== 編集・削除 ====================
+async function openEditModal(id) {
+  const res = await fetch(`/api/schedule/${id}`);
+  const s   = await res.json();
+  document.getElementById('edit-id').value    = s.id;
+  document.getElementById('edit-user').value  = s.user_name;
+  document.getElementById('edit-title').value = s.title;
+  document.getElementById('edit-date').value  = s.date;
+  document.getElementById('edit-start').value = s.start_time;
+  document.getElementById('edit-end').value   = s.end_time;
+  const colorSel = document.getElementById('edit-color');
+  for (let opt of colorSel.options) { if (opt.value === s.color) { opt.selected=true; break; } }
+  updateColorPreview('edit-color','edit-color-preview');
+  const canEdit = (s.created_by === currentUser || currentUser === 'admin');
+  document.getElementById('btn-save').disabled   = !canEdit;
+  document.getElementById('btn-delete').disabled = !canEdit;
+  const msg = document.getElementById('edit-permission-msg');
+  if (!canEdit) {
+    msg.textContent = `🔒 この予定は登録者（${s.created_by}）のみ編集・削除できます。`;
+    msg.style.display='block';
+  } else { msg.style.display='none'; }
+  document.getElementById('editModal').classList.add('show');
+}
+async function submitEdit() {
+  await fetch('/api/schedule/update', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      id:         parseInt(document.getElementById('edit-id').value),
+      user_name:  document.getElementById('edit-user').value,
+      title:      document.getElementById('edit-title').value,
+      date:       document.getElementById('edit-date').value,
+      start_time: document.getElementById('edit-start').value,
+      end_time:   document.getElementById('edit-end').value,
+      color:      document.getElementById('edit-color').value,
+    })
+  });
+  closeModal('editModal');
+  location.reload();
+}
+async function submitDelete() {
+  if (!confirm('この予定を削除してよいですか？')) return;
+  await fetch(`/api/schedule/delete/${document.getElementById('edit-id').value}`,{method:'POST'});
+  closeModal('editModal');
+  location.reload();
+}
+
+// オーバーレイクリックで閉じる
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('show'); });
+});
+</script>
+</body>
+</html>

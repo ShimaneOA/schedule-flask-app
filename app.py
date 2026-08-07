@@ -127,6 +127,10 @@ def month_view():
         events.append({
             "id": s["id"],
             "title": s["title"],
+            "extendedProps": {
+                "location": s.get("location", "") or "",
+                "memo":     s.get("memo", "") or "",
+            },
             "start": f"{s['date']}T{s['start_time']}:00",
             "end":   f"{s['date']}T{s['end_time']}:00",
             "backgroundColor": bg,
@@ -154,6 +158,8 @@ def add_schedule():
         "user_name":  data["user_name"],
         "category":   "カスタム",
         "title":      data["title"],
+        "location":   data.get("location", ""),
+        "memo":       data.get("memo", ""),
         "date":       data["date"],
         "start_time": data["start_time"],
         "end_time":   data["end_time"],
@@ -186,6 +192,8 @@ def update_schedule():
     supabase.table("schedules").update({
         "user_name":  data["user_name"],
         "title":      data["title"],
+        "location":   data.get("location", ""),
+        "memo":       data.get("memo", ""),
         "date":       data["date"],
         "start_time": data["start_time"],
         "end_time":   data["end_time"],
