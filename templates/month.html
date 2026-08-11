@@ -314,9 +314,13 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
     const loc  = arg.event.extendedProps.location || "";
     const memo = arg.event.extendedProps.memo || "";
     let html = `<div style="font-size:11px;padding:1px 2px;overflow:hidden;">`;
-    html += `<div style="font-weight:bold;">${arg.event.title}</div>`;
-    if (loc)  html += `<div style="color:#555;">📍${loc}</div>`;
-    if (memo) html += `<div style="color:#666;font-style:italic;">📝${memo}</div>`;
+    // 場所・内容がある場合はそちらを優先表示、ない場合はタイトルを表示
+    if (loc || memo) {
+      if (loc)  html += `<div style="color:#333;font-weight:bold;">📍${loc}</div>`;
+      if (memo) html += `<div style="color:#555;">📝${memo}</div>`;
+    } else {
+      html += `<div style="font-weight:bold;">${arg.event.title}</div>`;
+    }
     html += `</div>`;
     return { html };
   },

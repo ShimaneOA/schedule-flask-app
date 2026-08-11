@@ -164,9 +164,9 @@
                   <div class="event-block" style="background:{{ bg }};"
                        onclick="openEditModal({{ s.id }}); event.stopPropagation();">
                     <div class="event-time">{{ s.start_time }}〜{{ s.end_time }}</div>
-                    <div class="event-title">{{ s.title }}</div>
                     {% if s.location %}<div class="event-location">📍{{ s.location }}</div>{% endif %}
                     {% if s.memo %}<div class="event-memo">📝{{ s.memo }}</div>{% endif %}
+                    {% if not s.location and not s.memo %}<div class="event-title">{{ s.title }}</div>{% endif %}
                   </div>
                 {% endif %}
               {% endfor %}
