@@ -114,11 +114,6 @@
       </select>
     </div>
     <div class="form-row">
-      <label>予定タイトル</label>
-      <input type="text" id="add-title" placeholder="タイトルを入力">
-      <div class="error-msg" id="add-title-error">タイトルを入力してください</div>
-    </div>
-    <div class="form-row">
       <label>場所 📍</label>
       <input type="text" id="add-location" placeholder="場所を入力（任意）">
     </div>
@@ -162,10 +157,6 @@
         <option value="{{ user }}">{{ user }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="form-row">
-      <label>予定タイトル</label>
-      <input type="text" id="edit-title">
     </div>
     <div class="form-row">
       <label>場所 📍</label>
@@ -314,13 +305,8 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
     const loc  = arg.event.extendedProps.location || "";
     const memo = arg.event.extendedProps.memo || "";
     let html = `<div style="font-size:11px;padding:1px 2px;overflow:hidden;">`;
-    // 場所・内容がある場合はそちらを優先表示、ない場合はタイトルを表示
-    if (loc || memo) {
-      if (loc)  html += `<div style="color:#333;font-weight:bold;">📍${loc}</div>`;
-      if (memo) html += `<div style="color:#555;">📝${memo}</div>`;
-    } else {
-      html += `<div style="font-weight:bold;">${arg.event.title}</div>`;
-    }
+    if (loc)  html += `<div style="color:#333;font-weight:bold;">📍${loc}</div>`;
+    if (memo) html += `<div style="color:#555;">📝${memo}</div>`;
     html += `</div>`;
     return { html };
   },
@@ -366,15 +352,17 @@ function openAddModal(date) {
   document.getElementById('addModal').classList.add('show');
 }
 async function submitAdd() {
-  const title = document.getElementById('add-title').value.trim();
-  if (!title) { document.getElementById('add-title-error').style.display='block'; return; }
+  const loc  = document.getElementById('add-location').value.trim();
+  const memo = document.getElementById('add-memo').value.trim();
+  if (!loc && !memo) { alert("場所か内容のどちらかを入力してください。"); return; }
   await fetch('/api/schedule/add', {
     method:'POST', headers:{'Content-Type':'application/json'},
     body: JSON.stringify({
       user_name:  document.getElementById('add-user').value,
-      title, date: document.getElementById('add-date').value,
-      location:   document.getElementById('add-location').value.trim(),
-      memo:       document.getElementById('add-memo').value.trim(),
+      title:      loc || memo,
+      date:       document.getElementById('add-date').value,
+      location:   loc,
+      memo:       memo,
       start_time: document.getElementById('add-start').value,
       end_time:   document.getElementById('add-end').value,
       color:      document.getElementById('add-color').value,
@@ -390,7 +378,6 @@ async function openEditModal(id) {
   const s   = await res.json();
   document.getElementById('edit-id').value    = s.id;
   document.getElementById('edit-user').value     = s.user_name;
-  document.getElementById('edit-title').value    = s.title;
   document.getElementById('edit-location').value = s.location || "";
   document.getElementById('edit-memo').value     = s.memo || "";
   document.getElementById('edit-date').value     = s.date;
@@ -412,12 +399,14 @@ async function openEditModal(id) {
 async function submitEdit() {
   await fetch('/api/schedule/update', {
     method:'POST', headers:{'Content-Type':'application/json'},
+    const eLoc  = document.getElementById('edit-location').value.trim();
+    const eMemo = document.getElementById('edit-memo').value.trim();
     body: JSON.stringify({
       id:         parseInt(document.getElementById('edit-id').value),
       user_name:  document.getElementById('edit-user').value,
-      title:      document.getElementById('edit-title').value,
-      location:   document.getElementById('edit-location').value.trim(),
-      memo:       document.getElementById('edit-memo').value.trim(),
+      title:      eLoc || eMemo,
+      location:   eLoc,
+      memo:       eMemo,
       date:       document.getElementById('edit-date').value,
       start_time: document.getElementById('edit-start').value,
       end_time:   document.getElementById('edit-end').value,

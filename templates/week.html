@@ -166,7 +166,6 @@
                     <div class="event-time">{{ s.start_time }}〜{{ s.end_time }}</div>
                     {% if s.location %}<div class="event-location">📍{{ s.location }}</div>{% endif %}
                     {% if s.memo %}<div class="event-memo">📝{{ s.memo }}</div>{% endif %}
-                    {% if not s.location and not s.memo %}<div class="event-title">{{ s.title }}</div>{% endif %}
                   </div>
                 {% endif %}
               {% endfor %}
@@ -190,11 +189,6 @@
         <option value="{{ user }}">{{ user }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="form-row">
-      <label>予定タイトル</label>
-      <input type="text" id="add-title" placeholder="タイトルを入力">
-      <div class="error-msg" id="add-title-error">タイトルを入力してください</div>
     </div>
     <div class="form-row">
       <label>場所 📍</label>
@@ -247,10 +241,6 @@
         <option value="{{ user }}">{{ user }}</option>
         {% endfor %}
       </select>
-    </div>
-    <div class="form-row">
-      <label>予定タイトル</label>
-      <input type="text" id="edit-title">
     </div>
     <div class="form-row">
       <label>場所 📍</label>
@@ -335,18 +325,19 @@ function openAddModal(date, user) {
   document.getElementById('addModal').classList.add('show');
 }
 async function submitAdd() {
-  const title = document.getElementById('add-title').value.trim();
-  if (!title) {
-    document.getElementById('add-title-error').style.display = 'block';
+  const location = document.getElementById('add-location').value.trim();
+  const memo     = document.getElementById('add-memo').value.trim();
+  if (!location && !memo) {
+    alert("場所か内容のどちらかを入力してください。");
     return;
   }
   await fetch('/api/schedule/add', {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({
       user_name:  document.getElementById('add-user').value,
-      title:      title,
-      location:   document.getElementById('add-location').value.trim(),
-      memo:       document.getElementById('add-memo').value.trim(),
+      title:      location || memo,
+      location:   location,
+      memo:       memo,
       date:       document.getElementById('add-date').value,
       start_time: document.getElementById('add-start').value,
       end_time:   document.getElementById('add-end').value,
@@ -365,7 +356,6 @@ async function openEditModal(id) {
   document.getElementById('edit-id').value       = s.id;
   document.getElementById('edit-creator').value   = s.created_by;
   document.getElementById('edit-user').value      = s.user_name;
-  document.getElementById('edit-title').value     = s.title;
   document.getElementById('edit-location').value  = s.location || "";
   document.getElementById('edit-memo').value      = s.memo || "";
   document.getElementById('edit-date').value      = s.date;
@@ -389,12 +379,14 @@ async function openEditModal(id) {
 async function submitEdit() {
   await fetch('/api/schedule/update', {
     method: 'POST', headers: {'Content-Type':'application/json'},
+    const editLoc  = document.getElementById('edit-location').value.trim();
+    const editMemo = document.getElementById('edit-memo').value.trim();
     body: JSON.stringify({
       id:         parseInt(document.getElementById('edit-id').value),
       user_name:  document.getElementById('edit-user').value,
-      title:      document.getElementById('edit-title').value,
-      location:   document.getElementById('edit-location').value.trim(),
-      memo:       document.getElementById('edit-memo').value.trim(),
+      title:      editLoc || editMemo,
+      location:   editLoc,
+      memo:       editMemo,
       date:       document.getElementById('edit-date').value,
       start_time: document.getElementById('edit-start').value,
       end_time:   document.getElementById('edit-end').value,
