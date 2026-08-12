@@ -128,8 +128,10 @@ def month_view():
             "id": s["id"],
             "title": s["title"],
             "extendedProps": {
-                "location": s.get("location", "") or "",
-                "memo":     s.get("memo", "") or "",
+                "location":   s.get("location", "") or "",
+                "memo":       s.get("memo", "") or "",
+                "start_time": s.get("start_time", "") or "",
+                "end_time":   s.get("end_time", "") or "",
             },
             "start": f"{s['date']}T{s['start_time']}:00",
             "end":   f"{s['date']}T{s['end_time']}:00",
