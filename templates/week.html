@@ -377,10 +377,10 @@ async function openEditModal(id) {
   document.getElementById('editModal').classList.add('show');
 }
 async function submitEdit() {
+  const editLoc  = document.getElementById('edit-location').value.trim();
+  const editMemo = document.getElementById('edit-memo').value.trim();
   await fetch('/api/schedule/update', {
     method: 'POST', headers: {'Content-Type':'application/json'},
-    const editLoc  = document.getElementById('edit-location').value.trim();
-    const editMemo = document.getElementById('edit-memo').value.trim();
     body: JSON.stringify({
       id:         parseInt(document.getElementById('edit-id').value),
       user_name:  document.getElementById('edit-user').value,
