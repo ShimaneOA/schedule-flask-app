@@ -317,10 +317,10 @@ function updateColorPreview(selectId, previewId) {
 
 // ==================== 登録ポップアップ ====================
 function openAddModal(date, user) {
-  document.getElementById('add-date').value  = date;
-  document.getElementById('add-user').value  = user;
-  document.getElementById('add-title').value = '';
-  document.getElementById('add-title-error').style.display = 'none';
+  document.getElementById('add-date').value     = date;
+  document.getElementById('add-user').value     = user;
+  document.getElementById('add-location').value = '';
+  document.getElementById('add-memo').value     = '';
   updateColorPreview('add-color','add-color-preview');
   document.getElementById('addModal').classList.add('show');
 }
