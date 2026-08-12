@@ -302,11 +302,14 @@ const calendar = new FullCalendar.Calendar(document.getElementById('calendar'), 
     }
   },
   eventContent: function(arg) {
-    const loc  = arg.event.extendedProps.location || "";
-    const memo = arg.event.extendedProps.memo || "";
+    const loc   = arg.event.extendedProps.location || "";
+    const memo  = arg.event.extendedProps.memo || "";
+    const start = arg.event.extendedProps.start_time || "";
+    const end   = arg.event.extendedProps.end_time || "";
     let html = `<div style="font-size:11px;padding:1px 2px;overflow:hidden;">`;
-    if (loc)  html += `<div style="color:#333;font-weight:bold;">📍${loc}</div>`;
-    if (memo) html += `<div style="color:#555;">📝${memo}</div>`;
+    if (start) html += `<div style="color:#555;">${start}〜${end}</div>`;
+    if (loc)   html += `<div style="color:#333;font-weight:bold;">📍${loc}</div>`;
+    if (memo)  html += `<div style="color:#555;">📝${memo}</div>`;
     html += `</div>`;
     return { html };
   },
